@@ -1,0 +1,66 @@
+[
+  {
+    "lane_id": 1,
+    "processed_frames": 6,
+    "total_count": {
+      "3 or 4 tyre vehicles": 25,
+      "heavy vehicles": 0,
+      "Ambulance": 0,
+      "motorcycle": 2
+    },
+    "avg_count": {
+      "3 or 4 tyre vehicles": 4.166666666666667,
+      "heavy vehicles": 0.0,
+      "Ambulance": 0.0,
+      "motorcycle": 0.3333333333333333
+    }
+  },
+  {
+    "lane_id": 2,
+    "processed_frames": 5,
+    "total_count": {
+      "3 or 4 tyre vehicles": 13,
+      "heavy vehicles": 0,
+      "Ambulance": 0,
+      "motorcycle": 11
+    },
+    "avg_count": {
+      "3 or 4 tyre vehicles": 2.6,
+      "heavy vehicles": 0.0,
+      "Ambulance": 0.0,
+      "motorcycle": 2.2
+    }
+  },
+  {
+    "lane_id": 3,
+    "processed_frames": 8,
+    "total_count": {
+      "3 or 4 tyre vehicles": 5,
+      "heavy vehicles": 0,
+      "Ambulance": 0,
+      "motorcycle": 7
+    },
+    "avg_count": {
+      "3 or 4 tyre vehicles": 0.625,
+      "heavy vehicles": 0.0,
+      "Ambulance": 0.0,
+      "motorcycle": 0.875
+    }
+  },
+  {
+    "lane_id": 4,
+    "processed_frames": 8,
+    "total_count": {
+      "3 or 4 tyre vehicles": 37,
+      "heavy vehicles": 1,
+      "Ambulance": 0,
+      "motorcycle": 7
+    },
+    "avg_count": {
+      "3 or 4 tyre vehicles": 4.625,
+      "heavy vehicles": 0.125,
+      "Ambulance": 0.0,
+      "motorcycle": 0.875
+    }
+  }
+]

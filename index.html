@@ -1,0 +1,1318 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Traffic Light Simulation</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            max-width: 1000px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            padding: 10px;
+            background: #f0f0f0;
+            border-radius: 5px;
+        }
+
+        button {
+            padding: 8px 16px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            margin: 0 5px;
+        }
+
+        button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+
+        button:hover:not(:disabled) {
+            background-color: #45a049;
+        }
+
+        .simulation-container {
+            position: relative;
+            width: 600px;
+            height: 600px;
+            margin: 0 auto;
+            border: 1px solid #ccc;
+            background-color: #e6e6e6;
+            overflow: hidden;
+        }
+
+        .road-horizontal {
+            position: absolute;
+            width: 100%;
+            height: 120px;
+            background-color: #333;
+            top: 260px;
+        }
+
+        .road-vertical {
+            position: absolute;
+            height: 100%;
+            width: 120px;
+            background-color: #333;
+            left: 260px;
+        }
+
+        .lane-divider-h {
+            position: absolute;
+            width: 600px;
+            height: 2px;
+            background-color: #fff;
+            top: 318px;
+            left: 0;
+            z-index: 1;
+        }
+
+        .lane-divider-v {
+            position: absolute;
+            height: 600px;
+            width: 2px;
+            background-color: #fff;
+            left: 318px;
+            top: 0;
+            z-index: 1;
+        }
+
+        .intersection {
+            position: absolute;
+            width: 120px;
+            height: 120px;
+            background-color: #555;
+            left: 260px;
+            top: 260px;
+            z-index: 2;
+        }
+
+        .traffic-light {
+            position: absolute;
+            width: 20px;
+            height: 50px;
+            background-color: #222;
+            z-index: 3;
+        }
+
+        .light {
+            width: 16px;
+            height: 16px;
+            border-radius: 8px;
+            margin: 2px auto;
+            background-color: #555;
+        }
+
+        .red {
+            background-color: #ff0000;
+        }
+
+        .yellow {
+            background-color: #ffcc00;
+        }
+
+        .green {
+            background-color: #00cc00;
+        }
+
+        .north-light {
+            top: 205px;
+            left: 385px;
+        }
+
+        .south-light {
+            bottom: 165px;
+            left: 233px;
+        }
+
+        .east-light {
+            top: 385px;
+            right: 194px;
+        }
+
+        .west-light {
+            top: 205px;
+            left: 233px;
+        }
+
+        .vehicle {
+            position: absolute;
+            width: 40px;
+            height: 20px;
+            z-index: 4;
+            background-size: contain;
+            background-position: center;
+            background-repeat: no-repeat;
+            transition: transform 0.5s linear, left 0.5s linear, top 0.5s linear;
+        }
+
+
+        .vehicle.car {
+            background-image: url('images/down/car.png');
+            width: 70px;
+            height: 30px;
+        }
+
+        .vehicle.bus {
+            background-image: url('images/down/bus.png');
+            width: 90px;
+            height: 45px;
+        }
+
+        .vehicle.truck {
+            background-image: url('images/down/truck.png');
+            width: 90px;
+            height: 50px;
+        }
+
+        .vehicle.bike {
+            background-image: url('images/down/bike.png');
+            width: 30px;
+            height: 25px;
+        }
+
+        /* Directional styling */
+        .vehicle.north {
+            transform: rotate(180);
+        }
+
+        .vehicle.south {
+            transform: rotate(90);
+        }
+
+        .vehicle.east {
+            transform: rotate(90deg);
+        }
+
+        .vehicle.west {
+            transform: rotate(270deg);
+        }
+
+        .north-queue,
+        .south-queue,
+        .east-queue,
+        .west-queue {
+            position: absolute;
+            width: 300px;
+            padding: 5px;
+            background-color: rgba(255, 255, 255, 0.8);
+            border-radius: 4px;
+            font-size: 14px;
+            z-index: 5;
+        }
+
+        .north-queue {
+            top: 10px;
+            left: 150px;
+        }
+
+        .south-queue {
+            bottom: 10px;
+            left: 150px;
+        }
+
+        .east-queue {
+            top: 150px;
+            right: 10px;
+            text-align: right;
+        }
+
+        .west-queue {
+            top: 150px;
+            left: 10px;
+        }
+
+        .stats {
+            margin-top: 20px;
+            padding: 10px;
+            background-color: #f0f0f0;
+            border-radius: 5px;
+        }
+
+        .stats table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .stats th,
+        .stats td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+
+        .stats th {
+            background-color: #4CAF50;
+            color: white;
+        }
+
+        .stats tr:nth-child(even) {
+            background-color: #f2f2f2;
+        }
+
+        .timer {
+            position: absolute;
+            background-color: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 2px 5px;
+            border-radius: 3px;
+            font-size: 12px;
+            z-index: 6;
+        }
+
+        .north-timer {
+            top: 185px;
+            left: 383px;
+        }
+
+        .south-timer {
+            bottom: 140px;
+            left: 232px;
+        }
+
+        .east-timer {
+            top: 442px;
+            right: 193px;
+        }
+
+        .west-timer {
+            top: 185px;
+            left: 232px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>Smart Traffic Signal Simulator</h1>
+
+        <div class="controls">
+            <div>
+                <label for="control-type">Control Type:</label>
+                <select id="control-type">
+                    <option value="adaptive">Adaptive Signal Control</option>
+                    <option value="fixed">Fixed Green Time Control (25s)</option>
+                </select>
+            </div>
+            <div>
+                <label for="cycle-count">Cycle Count:</label>
+                <input type="number" id="cycle-count" min="1" max="20" value="5">
+            </div>
+            <div>
+                <button id="start-btn">Start Simulation</button>
+                <button id="pause-btn" disabled>Pause</button>
+                <button id="reset-btn">Reset</button>
+                <button id="starvation-btn">Simulate Starvation</button>
+            </div>
+        </div>
+
+        <div class="simulation-container">
+            <div class="road-horizontal"></div>
+            <div class="road-vertical"></div>
+            <div class="lane-divider-h"></div>
+            <div class="lane-divider-v"></div>
+            <div class="intersection"></div>
+
+            <!-- Traffic Lights -->
+            <div class="traffic-light north-light">
+                <div class="light red" id="north-red"></div>
+                <div class="light" id="north-yellow"></div>
+                <div class="light" id="north-green"></div>
+            </div>
+            <div class="traffic-light south-light">
+                <div class="light red" id="south-red"></div>
+                <div class="light" id="south-yellow"></div>
+                <div class="light" id="south-green"></div>
+            </div>
+            <div class="traffic-light east-light">
+                <div class="light red" id="east-red"></div>
+                <div class="light" id="east-yellow"></div>
+                <div class="light" id="east-green"></div>
+            </div>
+            <div class="traffic-light west-light">
+                <div class="light red" id="west-red"></div>
+                <div class="light" id="west-yellow"></div>
+                <div class="light" id="west-green"></div>
+            </div>
+
+            <!-- Signal Timers -->
+            <div class="timer north-timer" id="north-timer">0s</div>
+            <div class="timer south-timer" id="south-timer">0s</div>
+            <div class="timer east-timer" id="east-timer">0s</div>
+            <div class="timer west-timer" id="west-timer">0s</div>
+
+            <!-- Vehicle Queue Displays -->
+            <div class="north-queue" id="north-queue">North: 0 vehicles</div>
+            <div class="south-queue" id="south-queue">South: 0 vehicles</div>
+            <div class="east-queue" id="east-queue">East: 0 vehicles</div>
+            <div class="west-queue" id="west-queue">West: 0 vehicles</div>
+        </div>
+
+        <div class="stats">
+            <h3>Simulation Statistics</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Lane</th>
+                        <th>Vehicles Served</th>
+                        <th>Avg. Wait Time (s)</th>
+                        <th>Current Queue</th>
+                    </tr>
+                </thead>
+                <tbody id="stats-table">
+                    <tr>
+                        <td>North</td>
+                        <td>0</td>
+                        <td>0</td>
+                        <td>0</td>
+                    </tr>
+                    <tr>
+                        <td>South</td>
+                        <td>0</td>
+                        <td>0</td>
+                        <td>0</td>
+                    </tr>
+                    <tr>
+                        <td>East</td>
+                        <td>0</td>
+                        <td>0</td>
+                        <td>0</td>
+                    </tr>
+                    <tr>
+                        <td>West</td>
+                        <td>0</td>
+                        <td>0</td>
+                        <td>0</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+
+    <script>
+        // Add at top of script section
+
+        let laneCounts = null;
+
+        async function fetchAndStoreLaneCounts() {
+            laneCounts = await fetchLaneCounts();
+        }
+        class Vehicle {
+            constructor(lane, arrivalTime) {
+                this.lane = lane;
+                this.arrivalTime = arrivalTime;
+                this.id = Math.random().toString(36).substr(2, 9);
+                this.element = null;
+                this.position = 0;
+                this.served = false;
+                this.vehicleType = this.getRandomVehicleType();
+                // Assign a consistent sublane based on ID
+                this.subLane = this.id.charCodeAt(0) % 2 === 0 ? 'left' : 'right';
+            }
+
+            getRandomVehicleType() {
+                // Distribution of vehicle types
+                const types = ['car', 'car', 'car', 'car', 'bus', 'truck', 'bike', 'bike'];
+                return types[Math.floor(Math.random() * types.length)];
+            }
+
+            createElement() {
+                const el = document.createElement('div');
+                el.className = `vehicle ${this.vehicleType} ${this.lane.toLowerCase()}`;
+                el.id = this.id;
+                document.querySelector('.simulation-container').appendChild(el);
+                this.element = el;
+                return el;
+            }
+
+            getSafeSpacing() {
+                const baseSpacing = 45; // Default spacing
+                const speedFactor = 1.5; // Simulated speed impact
+
+                // Apply vehicle-specific spacing
+                const vehicleTypeSpacing = {
+                    'car': baseSpacing,
+                    'bus': baseSpacing * 1.5,
+                    'truck': baseSpacing * 1.6,
+                    'bike': baseSpacing * 0.7
+                };
+
+                return vehicleTypeSpacing[this.vehicleType] || baseSpacing;
+            }
+
+            updatePosition(position) {
+                this.position = position;
+                if (!this.element) {
+                    this.createElement();
+                }
+
+                // Get vehicle dimensions
+                const width = this.getVehicleWidth();
+                const height = this.getVehicleHeight();
+
+                // Calculate proper spacing
+                const spacing = this.getVehicleSpacing();
+
+                // Assign consistent sublane instead of alternating
+                // If not already assigned, do it now
+                if (!this.subLane) {
+                    // Hash the vehicle ID to consistently assign a sublane
+                    this.subLane = this.id.charCodeAt(0) % 2 === 0 ? 'left' : 'right';
+                }
+
+                // Fixed offset based on sublane (no alternating)
+                const laneOffset = this.subLane === 'left' ? -15 : 15;
+
+                // Determine position index within the sublane
+                // Every vehicle in same sublane is exactly half the position index
+                const sublanePosition = Math.floor(position / 2);
+
+                // Position variables
+                let left = 0, top = 0;
+
+                switch (this.lane) {
+                    case 'North':
+                        // Fixed lane positioning for North
+                        left = 350 + laneOffset;
+                        // Position based on consistent spacing in the sublane
+                        top = 260 - ((sublanePosition + 1) * spacing);
+                        break;
+                    case 'South':
+                        // Fixed lane positioning for South 
+                        left = 290 + laneOffset;
+                        // Position based on consistent spacing in the sublane
+                        top = 410 + (sublanePosition * spacing);
+                        this.element.style.transform = 'rotate(180deg)';
+                        break;
+                    case 'East':
+                        // Position based on consistent spacing in the sublane
+                        left = 400 + (sublanePosition * spacing);
+                        // Fixed lane positioning for East
+                        top = 350 + laneOffset;
+                        break;
+                    case 'West':
+                        // Position based on consistent spacing in the sublane
+                        left = 260 - ((sublanePosition + 1) * spacing);
+                        // Fixed lane positioning for West
+                        top = 290 + laneOffset;
+                        break;
+                }
+
+                // Center vehicle within its position
+                left -= width / 2;
+                top -= height / 2;
+
+                this.element.style.left = left + 'px';
+                this.element.style.top = top + 'px';
+            }
+
+            // Add these helpers:
+            getVehicleWidth() {
+                switch (this.vehicleType) {
+                    case 'car': return 70;
+                    case 'bus': return 90;
+                    case 'truck': return 90;
+                    case 'bike': return 30;
+                    default: return 40;
+                }
+            }
+            getVehicleHeight() {
+                switch (this.vehicleType) {
+                    case 'car': return 30;
+                    case 'bus': return 45;
+                    case 'truck': return 50;
+                    case 'bike': return 25;
+                    default: return 20;
+                }
+            }
+
+            // Add these helper methods to the Vehicle class
+            getVehicleDimensions() {
+                // Return dimensions based on vehicle type
+                switch (this.vehicleType) {
+                    case 'car':
+                        return { width: 70, height: 30 };
+                    case 'bus':
+                        return { width: 90, height: 45 };
+                    case 'truck':
+                        return { width: 90, height: 50 };
+                    case 'bike':
+                        return { width: 30, height: 25 };
+                    default:
+                        return { width: 40, height: 20 };
+                }
+            }
+
+            // getVehicleSpacing() {
+            //     // Double spacing since we're fitting two vehicles per row
+            //     // But with closer spacing between rows
+            //     const baseValues = {
+            //         'car': 70,    // Reduced spacing
+            //         'bus': 90,    // Reduced spacing
+            //         'truck': 100, // Reduced spacing
+            //         'bike': 60    // Reduced spacing
+            //     };
+
+            //     return baseValues[this.vehicleType] || 70;
+            // }
+
+            getVehicleSpacing() {
+                // Double spacing since we're fitting two vehicles per row
+                const baseValues = {
+                    'car': 80,   // Double original spacing
+                    'bus': 100,  // Double original spacing
+                    'truck': 110, // Double original spacing
+                    'bike': 70   // Double original spacing
+                };
+
+                return baseValues[this.vehicleType] || 80;
+            }
+
+
+            moveThrough() {
+                this.served = true;
+
+                if (!this.element) return;
+
+                // Get current position
+                const currentLeft = parseInt(this.element.style.left || '0');
+                const currentTop = parseInt(this.element.style.top || '0');
+
+                // Keep vehicles in their lanes for straight movement
+                let finalLeft = currentLeft;
+                let finalTop = currentTop;
+
+                switch (this.lane) {
+                    case 'North':
+                        // Keep same horizontal position, move downward
+                        finalTop = 650;
+                        break;
+                    case 'South':
+                        // Keep same horizontal position, move upward
+                        finalTop = -50;
+                        break;
+                    case 'East':
+                        // Keep same vertical position, move leftward
+                        finalLeft = -50;
+                        break;
+                    case 'West':
+                        // Keep same vertical position, move rightward
+                        finalLeft = 650;
+                        break;
+                }
+
+                this.element.style.transition = 'top 1s linear, left 1s linear';
+                this.element.style.left = finalLeft + 'px';
+                this.element.style.top = finalTop + 'px';
+
+                // Remove vehicle after animation
+                setTimeout(() => {
+                    if (this.element && this.element.parentNode) {
+                        this.element.parentNode.removeChild(this.element);
+                    }
+                }, 1000);
+            }
+        }
+
+        class Lane {
+            constructor(name) {
+                this.name = name;
+                this.vehicles = [];
+                this.totalWaitTime = 0;
+                this.vehiclesServedCount = 0;
+                this.cyclesSinceLastServed = 0;
+                this.vehiclesServedPerCycle = []; // Track vehicles served in each cycle
+                this.isServing = false; // Flag to track if the lane is currently serving vehicles
+                this.serveInterval = null; // Interval for serving vehicles
+            }
+
+            addVehicle(time) {
+                const vehicle = new Vehicle(this.name, time);
+                this.vehicles.push(vehicle);
+                this.updateVehiclePositions();
+                return vehicle;
+            }
+
+            updateVehiclePositions() {
+                this.vehicles.forEach((vehicle, index) => {
+                    if (!vehicle.served) {
+                        vehicle.updatePosition(index);
+                    }
+                });
+            }
+
+            serveVehicles(currentTime, greenTime, cycleNumber) {
+                // Stop any existing service interval
+                if (this.serveInterval) {
+                    clearInterval(this.serveInterval);
+                    this.serveInterval = null;
+                }
+
+                this.isServing = true;
+
+                // Calculate how many vehicles to serve (max 25)
+                const vehiclesToServe = Math.min(this.size(), 25);
+
+                // Initialize the count for this cycle
+                if (!this.vehiclesServedPerCycle[cycleNumber]) {
+                    this.vehiclesServedPerCycle[cycleNumber] = 0;
+                }
+
+                if (vehiclesToServe === 0) {
+                    this.isServing = false;
+                    return 0;
+                }
+
+                // Increase interval between vehicles to prevent overlap
+                const interval = Math.max(Math.floor(greenTime * 1000 / vehiclesToServe), 400); // min 400ms interval
+                let served = 0;
+
+                // Serve one vehicle immediately
+                this.serveOneVehicle(currentTime, cycleNumber);
+                served++;
+
+                // Set up interval to serve remaining vehicles with more time between them
+                if (vehiclesToServe > 1) {
+                    this.serveInterval = setInterval(() => {
+                        if (served >= vehiclesToServe || this.size() === 0) {
+                            clearInterval(this.serveInterval);
+                            this.serveInterval = null;
+                            this.isServing = false;
+                            return;
+                        }
+                        this.serveOneVehicle(currentTime, cycleNumber);
+                        served++;
+                    }, interval);
+                } else {
+                    this.isServing = false;
+                }
+
+                return vehiclesToServe;
+            }
+
+            serveOneVehicle(currentTime, cycleNumber) {
+                if (this.vehicles.length === 0) return;
+
+                const vehicle = this.vehicles[0];
+                if (vehicle.served) {
+                    this.vehicles.shift();
+                    setTimeout(() => {
+                        this.updateVehiclePositions();
+                    }, 100); // Reduced delay
+                    return;
+                }
+
+                // Mark as serving
+                vehicle.serving = true;
+
+                this.totalWaitTime += (currentTime - vehicle.arrivalTime);
+                vehicle.moveThrough();
+                this.vehiclesServedCount++;
+
+                // Increment the count for this cycle
+                if (this.vehiclesServedPerCycle[cycleNumber] < 25) {
+                    this.vehiclesServedPerCycle[cycleNumber]++;
+                }
+
+                // Use consistent delay regardless of position
+                const vehicleDelay = 800; // Fixed delay for all vehicles
+
+                // Remove vehicle from queue after animation completes
+                setTimeout(() => {
+                    if (this.vehicles.length > 0 && this.vehicles[0].served) {
+                        this.vehicles.shift();
+                        this.updateVehiclePositions();
+                    }
+                }, vehicleDelay);
+            }
+
+            size() {
+                return this.vehicles.filter(v => !v.served).length;
+            }
+
+            avgWaitTime() {
+                if (this.vehiclesServedCount === 0) return 0;
+                return (this.totalWaitTime / this.vehiclesServedCount).toFixed(1);
+            }
+
+            // Get the number of vehicles served in the current cycle
+            getVehiclesServedInCycle(cycleNumber) {
+                return this.vehiclesServedPerCycle[cycleNumber] || 0;
+            }
+
+            // Stop serving vehicles (used when simulation is paused)
+            stopServing() {
+                if (this.serveInterval) {
+                    clearInterval(this.serveInterval);
+                    this.serveInterval = null;
+                }
+                this.isServing = false;
+            }
+        }
+
+        async function fetchLaneCounts() {
+            const response = await fetch('lane_vehicle_counts.json');
+            const data = await response.json();
+
+            if (!Array.isArray(data) || data.length !== 4) {
+                throw new Error("Invalid lane data format");
+            }
+
+            const mapping = ['North', 'South', 'East', 'West'];
+            const counts = {};
+            data.forEach((lane, idx) => {
+                const total = Object.values(lane.total_count).reduce((a, b) => a + b, 0);
+                counts[mapping[idx]] = total;
+            });
+            return counts;
+        }
+
+        class TrafficSimulation {
+            constructor() {
+                this.lanes = {
+                    "North": new Lane("North"),
+                    "South": new Lane("South"),
+                    "East": new Lane("East"),
+                    "West": new Lane("West")
+                };
+                this.currentTime = 0;
+                this.iteration = 1;
+                this.lastServedIndex = -1;
+                this.starvationThreshold = 4;
+                this.laneOrder = ["North", "South", "East", "West"];
+                this.fixedGreenTime = 25;
+                this.isAdaptive = true;
+                this.maxCycles = 5;
+                this.isRunning = false;
+                this.isPaused = false;
+                this.currentActiveLane = null;
+                this.timerInterval = null;
+                this.remainingTime = 0;
+
+                // Initialize traffic lights
+                this.trafficLights = {
+                    "North": { red: document.getElementById("north-red"), yellow: document.getElementById("north-yellow"), green: document.getElementById("north-green") },
+                    "South": { red: document.getElementById("south-red"), yellow: document.getElementById("south-yellow"), green: document.getElementById("south-green") },
+                    "East": { red: document.getElementById("east-red"), yellow: document.getElementById("east-yellow"), green: document.getElementById("east-green") },
+                    "West": { red: document.getElementById("west-red"), yellow: document.getElementById("west-yellow"), green: document.getElementById("west-green") }
+                };
+
+                // Initialize timers
+                this.timers = {
+                    "North": document.getElementById("north-timer"),
+                    "South": document.getElementById("south-timer"),
+                    "East": document.getElementById("east-timer"),
+                    "West": document.getElementById("west-timer")
+                };
+
+                // Set all lights to red initially
+                this.setAllLightsRed();
+                this.resetAllTimers();
+
+                // Bind UI elements
+                this.initializeControls();
+            }
+
+            initializeControls() {
+                document.getElementById("start-btn").addEventListener("click", () => this.startSimulation());
+                document.getElementById("pause-btn").addEventListener("click", () => this.togglePause());
+                document.getElementById("reset-btn").addEventListener("click", () => this.resetSimulation());
+                document.getElementById("starvation-btn").addEventListener("click", () => this.simulateStarvation());
+                document.getElementById("control-type").addEventListener("change", (e) => {
+                    this.isAdaptive = e.target.value === "adaptive";
+                });
+                document.getElementById("cycle-count").addEventListener("change", (e) => {
+                    this.maxCycles = parseInt(e.target.value, 10);
+                });
+            }
+
+            simulateStarvation() {
+                if (this.isRunning) {
+                    alert("Please reset the simulation before simulating starvation");
+                    return;
+                }
+
+                // Reset simulation first
+                this.resetSimulation();
+
+                // Set adaptive mode
+                this.isAdaptive = true;
+                document.getElementById("control-type").value = "adaptive";
+
+                // Define variables first
+                let northCount, eastCount;
+
+                // Prompt for starvation scenario
+                northCount = parseInt(prompt("Enter number of vehicles for North lane (high value recommended):", "20"));
+                eastCount = parseInt(prompt("Enter number of vehicles for East lane (low value recommended):", "3"));
+
+                // Validate inputs
+                northCount = isNaN(northCount) || northCount < 0 ? 20 : northCount;
+                eastCount = isNaN(eastCount) || eastCount < 0 ? 3 : eastCount;
+
+                // Create starvation scenario
+                for (let i = 0; i < northCount; i++) {
+                    this.lanes["North"].addVehicle(this.currentTime);
+                }
+
+                for (let i = 0; i < eastCount; i++) {
+                    this.lanes["East"].addVehicle(this.currentTime);
+                }
+
+                // Force East lane to have high starvation count
+                this.lanes["East"].cyclesSinceLastServed = this.starvationThreshold;
+
+                // Update displays
+                this.updateQueueDisplay();
+                this.updateStatsTable();
+
+                // Show message explaining the scenario
+                alert(`Starvation scenario created!\n\nNorth lane has ${northCount} vehicles\nEast lane has ${eastCount} vehicles\n\nEast lane has been starved for several cycles.\n\nClick 'Start Simulation' to see how the starvation threshold affects traffic flow.`);
+            }
+
+            resetAllTimers() {
+                Object.values(this.timers).forEach(timer => {
+                    timer.textContent = "0s";
+                });
+
+                if (this.timerInterval) {
+                    clearInterval(this.timerInterval);
+                    this.timerInterval = null;
+                }
+
+                this.remainingTime = 0;
+            }
+
+            startTimer(lane, duration) {
+                this.resetAllTimers();
+                this.remainingTime = duration;
+
+                // Update initial timer display
+                this.timers[lane].textContent = `${this.remainingTime}s`;
+
+                // Start countdown
+                this.timerInterval = setInterval(() => {
+                    if (this.isPaused) return;
+
+                    this.remainingTime--;
+                    this.timers[lane].textContent = `${this.remainingTime}s`;
+
+                    if (this.remainingTime <= 0) {
+                        clearInterval(this.timerInterval);
+                        this.timerInterval = null;
+                    }
+                }, 1000);
+            }
+
+            resetSimulation() {
+                // Stop any ongoing vehicle serving
+                Object.values(this.lanes).forEach(lane => {
+                    lane.stopServing();
+                });
+
+                // Clear all existing vehicles
+                document.querySelectorAll('.vehicle').forEach(el => el.remove());
+
+                // Reset lanes
+                this.lanes = {
+                    "North": new Lane("North"),
+                    "South": new Lane("South"),
+                    "East": new Lane("East"),
+                    "West": new Lane("West")
+                };
+
+                // Reset time and iteration
+                this.currentTime = 0;
+                this.iteration = 1;
+                this.lastServedIndex = -1;
+                this.isRunning = false;
+                this.isPaused = false;
+                this.currentActiveLane = null;
+
+                // Reset traffic lights and timers
+                this.setAllLightsRed();
+                this.resetAllTimers();
+
+                // Reset statistics display
+                this.updateQueueDisplay();
+                this.updateStatsTable();
+
+                // Reset buttons
+                document.getElementById("start-btn").disabled = false;
+                document.getElementById("pause-btn").disabled = true;
+                document.getElementById("control-type").disabled = false;
+                document.getElementById("cycle-count").disabled = false;
+            }
+
+            async startSimulation() {
+                if (this.isRunning) return;
+
+                try {
+                    // Fetch vehicle counts from model output
+                    const laneCounts = await fetchLaneCounts();
+
+                    this.isRunning = true;
+                    this.isPaused = false;
+
+                    // Disable start button and enable pause
+                    document.getElementById("start-btn").disabled = true;
+                    document.getElementById("pause-btn").disabled = false;
+                    document.getElementById("control-type").disabled = true;
+                    document.getElementById("cycle-count").disabled = true;
+
+                    // Add vehicles based on model counts with distribution of vehicle types
+                    const addVehiclesWithTypes = (lane, count) => {
+                        for (let i = 0; i < count; i++) {
+                            this.lanes[lane].addVehicle(this.currentTime);
+                        }
+                    };
+
+                    addVehiclesWithTypes("North", laneCounts["North"]);
+                    addVehiclesWithTypes("South", laneCounts["South"]);
+                    addVehiclesWithTypes("East", laneCounts["East"]);
+                    addVehiclesWithTypes("West", laneCounts["West"]);
+
+                    this.updateQueueDisplay();
+
+                    // Start the simulation loop
+                    this.runNextCycle();
+                } catch (error) {
+                    console.error("Failed to start simulation:", error);
+                    alert("Could not load vehicle data. Using default values instead.");
+
+                    // Fallback to default vehicle counts
+                    ["North", "South", "East", "West"].forEach(lane => {
+                        const count = 5; // Default count
+                        for (let i = 0; i < count; i++) {
+                            this.lanes[lane].addVehicle(this.currentTime);
+                        }
+                    });
+
+                    this.updateQueueDisplay();
+                    this.runNextCycle();
+                }
+            }
+
+            togglePause() {
+                this.isPaused = !this.isPaused;
+                document.getElementById("pause-btn").textContent = this.isPaused ? "Resume" : "Pause";
+
+                if (this.isPaused) {
+                    // Pause all vehicle serving
+                    Object.values(this.lanes).forEach(lane => {
+                        lane.stopServing();
+                    });
+                } else if (this.isRunning) {
+                    // If we're resuming, continue with the next step
+                    setTimeout(() => this.runNextCycle(), 100);
+                }
+            }
+
+            setAllLightsRed() {
+                Object.values(this.trafficLights).forEach(light => {
+                    light.red.className = "light red";
+                    light.yellow.className = "light";
+                    light.green.className = "light";
+                });
+            }
+
+            setLightGreen(lane) {
+                this.setAllLightsRed();
+                this.trafficLights[lane].red.className = "light";
+                this.trafficLights[lane].green.className = "light green";
+            }
+
+            setLightYellow(lane) {
+                this.trafficLights[lane].green.className = "light";
+                this.trafficLights[lane].yellow.className = "light yellow";
+            }
+
+            // Modified to add random number of vehicles (1-3) to each lane
+            addVehiclesForCycle() {
+                // Add random number of vehicles (1-3) to each lane during each cycle
+                Object.values(this.lanes).forEach(lane => {
+                    const vehicleCount = Math.floor(Math.random() * 3) + 1; // 1-3 vehicles
+                    for (let i = 0; i < vehicleCount; i++) {
+                        lane.addVehicle(this.currentTime);
+                    }
+                });
+            }
+
+            updateQueueDisplay() {
+                document.getElementById("north-queue").textContent = `North: ${this.lanes["North"].size()} vehicles`;
+                document.getElementById("south-queue").textContent = `South: ${this.lanes["South"].size()} vehicles`;
+                document.getElementById("east-queue").textContent = `East: ${this.lanes["East"].size()} vehicles`;
+                document.getElementById("west-queue").textContent = `West: ${this.lanes["West"].size()} vehicles`;
+            }
+
+            updateStatsTable() {
+                const tbody = document.getElementById("stats-table");
+                tbody.innerHTML = "";
+
+                Object.values(this.lanes).forEach(lane => {
+                    // Get the current cycle's vehicle count or default to total
+                    const currentCycleVehicles = lane.getVehiclesServedInCycle(this.iteration - 1);
+                    const displayCount = currentCycleVehicles > 0 ? Math.min(currentCycleVehicles, 25) : lane.vehiclesServedCount;
+
+                    const row = document.createElement("tr");
+                    row.innerHTML = `
+                        <td>${lane.name}</td>
+                        <td>${displayCount}</td>
+                        <td>${lane.avgWaitTime()}</td>
+                        <td>${lane.size()}</td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            }
+
+            getLongestQueueLane() {
+                let maxQueueSize = 0;
+                let maxLane = null;
+
+                Object.values(this.lanes).forEach(lane => {
+                    if (lane.name === this.currentActiveLane) return;
+
+                    if (lane.size() > maxQueueSize) {
+                        maxQueueSize = lane.size();
+                        maxLane = lane.name;
+                    }
+                });
+
+                if (maxQueueSize === 0 && this.currentActiveLane && this.lanes[this.currentActiveLane].size() > 0) {
+                    return this.currentActiveLane;
+                }
+
+                return maxLane;
+            }
+
+            getStarvingLane() {
+                let starvingLane = null;
+
+                Object.values(this.lanes).forEach(lane => {
+                    if (lane.cyclesSinceLastServed >= this.starvationThreshold && lane.size() > 0) {
+                        starvingLane = lane.name;
+                    }
+                });
+
+                return starvingLane;
+            }
+
+            runAdaptiveCycle() {
+                console.log(`Running adaptive cycle ${this.iteration} at time ${this.currentTime}`);
+
+                // Check for starving lane first
+                let selectedLane = this.getStarvingLane();
+
+                if (!selectedLane) {
+                    // If no starving lane, select the one with longest queue
+                    selectedLane = this.getLongestQueueLane();
+                }
+
+                if (!selectedLane) {
+                    console.log("No vehicles in any lane");
+                    this.finishSimulation();
+                    return;
+                }
+
+                // Set the current active lane
+                this.currentActiveLane = selectedLane;
+
+                // Calculate green time based on queue size
+                const queueSize = this.lanes[selectedLane].size();
+                const greenTime = Math.min(queueSize, 25); // Max 25s green time
+
+                // Serve the selected lane
+                this.setLightGreen(selectedLane);
+
+                // Start the timer
+                this.startTimer(selectedLane, greenTime);
+
+                // Update cyclesSinceLastServed for all lanes
+                Object.values(this.lanes).forEach(lane => {
+                    if (lane.name === selectedLane) {
+                        lane.cyclesSinceLastServed = 0;
+                    } else {
+                        lane.cyclesSinceLastServed++;
+                    }
+                });
+
+                // Serve vehicles with animation - start immediately
+                this.lanes[selectedLane].serveVehicles(this.currentTime, greenTime, this.iteration - 1);
+
+                // Update stats table to show the current cycle's vehicle count
+                this.updateStatsTable();
+
+                // Set yellow after green time
+                setTimeout(() => {
+                    if (this.isPaused) return;
+                    this.setLightYellow(selectedLane);
+
+                    // Start yellow timer with 5 seconds
+                    this.startTimer(selectedLane, 5); // 5 seconds for yellow
+
+                    // Stop serving vehicles
+                    this.lanes[selectedLane].stopServing();
+
+                    // Set red after yellow time
+                    setTimeout(() => {
+                        if (this.isPaused) return;
+                        this.setAllLightsRed();
+
+                        // Add new vehicles and update displays
+                        this.addVehiclesForCycle();
+                        this.updateQueueDisplay();
+                        this.updateStatsTable();
+
+                        // Advance time and iteration
+                        this.currentTime += greenTime + 5; // Add yellow time to total
+                        this.iteration++;
+
+                        // Run next cycle or finish
+                        if (this.iteration <= this.maxCycles) {
+                            setTimeout(() => this.runNextCycle(), 1000);
+                        } else {
+                            this.finishSimulation();
+                        }
+                    }, 5000); // 5 seconds for yellow light
+                }, greenTime * 1000); // Green light duration
+            }
+
+            runFixedCycle() {
+                console.log(`Running fixed cycle ${this.iteration} at time ${this.currentTime}`);
+
+                // Fixed cycle goes through lanes in order
+                const laneIndex = (this.iteration - 1) % this.laneOrder.length;
+                const selectedLane = this.laneOrder[laneIndex];
+                const greenTime = this.fixedGreenTime;
+
+                // Set the current active lane
+                this.currentActiveLane = selectedLane;
+
+                // Serve the selected lane
+                this.setLightGreen(selectedLane);
+
+                // Start the timer
+                this.startTimer(selectedLane, greenTime);
+
+                // Serve vehicles with animation - start immediately
+                this.lanes[selectedLane].serveVehicles(this.currentTime, greenTime, this.iteration - 1);
+
+                // Update stats table to show the current cycle's vehicle count
+                this.updateStatsTable();
+
+                // Set yellow after green time
+                setTimeout(() => {
+                    if (this.isPaused) return;
+                    this.setLightYellow(selectedLane);
+
+                    // Start yellow timer with 5 seconds
+                    this.startTimer(selectedLane, 5); // 5 seconds for yellow
+
+                    // Stop serving vehicles
+                    this.lanes[selectedLane].stopServing();
+
+                    // Set red after yellow time
+                    setTimeout(() => {
+                        if (this.isPaused) return;
+                        this.setAllLightsRed();
+
+                        // Add new vehicles and update displays
+                        this.addVehiclesForCycle();
+                        this.updateQueueDisplay();
+                        this.updateStatsTable();
+
+                        // Advance time and iteration
+                        this.currentTime += greenTime + 5; // Add yellow time to total
+                        this.iteration++;
+
+                        // Run next cycle or finish
+                        if (this.iteration <= this.maxCycles) {
+                            setTimeout(() => this.runNextCycle(), 1000);
+                        } else {
+                            this.finishSimulation();
+                        }
+                    }, 5000); // 5 seconds for yellow light
+                }, greenTime * 1000); // Green light duration
+            }
+
+            runNextCycle() {
+                if (this.isPaused) return;
+
+                if (this.isAdaptive) {
+                    this.runAdaptiveCycle();
+                } else {
+                    this.runFixedCycle();
+                }
+            }
+
+            finishSimulation() {
+                console.log("Simulation finished");
+                this.isRunning = false;
+
+                // Stop any ongoing vehicle serving
+                Object.values(this.lanes).forEach(lane => {
+                    lane.stopServing();
+                });
+
+                // Reset timers
+                this.resetAllTimers();
+
+                // Enable start button and disable pause
+                document.getElementById("start-btn").disabled = false;
+                document.getElementById("pause-btn").disabled = true;
+                document.getElementById("control-type").disabled = false;
+                document.getElementById("cycle-count").disabled = false;
+
+                // Calculate and display final statistics
+                let totalServed = 0;
+                let totalWaitTime = 0;
+
+                Object.values(this.lanes).forEach(lane => {
+                    totalServed += lane.vehiclesServedCount;
+                    totalWaitTime += lane.totalWaitTime;
+                });
+
+                const avgWait = totalServed > 0 ? (totalWaitTime / totalServed).toFixed(1) : "0";
+                console.log(`Total vehicles served: ${totalServed}`);
+                console.log(`Average wait per vehicle: ${avgWait} seconds`);
+
+                alert(`Simulation Complete!\n\nTotal vehicles served: ${totalServed}\nAverage wait per vehicle: ${avgWait} seconds`);
+            }
+        }
+
+        // Initialize the simulation when the page loads
+        window.onload = function () {
+            window.trafficSim = new TrafficSimulation();
+        }
+    </script>
+</body>
+
+</html>
